@@ -79,7 +79,7 @@ export async function POST(req) {
       files: fileMetadata,
       createdAt: new Date().toISOString(),
       instructor: instructor,
-      instructorAddress: instructorAddress, 
+      instructorAddress: instructorAddress,
     });
 
     // Add metadata to formData
@@ -109,7 +109,9 @@ export async function POST(req) {
           pinata_secret_api_key: pinataSecretKey,
           "Content-Type": "multipart/form-data",
         },
-        timeout: 120000,
+        timeout: 300000,           // 5 minutes
+        maxBodyLength: Infinity,   // important for large files
+        maxContentLength: Infinity,
       }
     );
 
@@ -126,12 +128,14 @@ export async function POST(req) {
         "https://api.pinata.cloud/pinning/pinFileToIPFS",
         imageFormData,
         {
+          maxBodyLength: Infinity,   // important for large files
+          maxContentLength: Infinity,
           headers: {
             pinata_api_key: pinataApiKey,
             pinata_secret_api_key: pinataSecretKey,
             "Content-Type": "multipart/form-data",
           },
-          timeout: 120000,
+          timeout: 300000,           // 5 minutes
         }
       );
       const imageHash = imageResponse.data.IpfsHash;
