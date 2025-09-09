@@ -9,5 +9,4 @@ services:
     networks:
       - dlh_network
     ports:
-      # Remove this if external access is not needed
       - "8545:8545"

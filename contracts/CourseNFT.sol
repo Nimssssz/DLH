@@ -161,4 +161,11 @@ contract CourseNFT is ERC1155, Ownable {
         
         return buyers[_courseId][_user];
     }
+
+    function getCourseLinkById(uint256 _courseId) external view returns (string memory) {
+        Course memory course = _courses[_courseId];
+        require(course.exists, "Course does not exist");
+        
+        return course.ipfsLink;
+    }
 }

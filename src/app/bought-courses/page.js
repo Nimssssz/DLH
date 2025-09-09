@@ -78,7 +78,6 @@ export default function BoughtCourses() {
                           pathname: "/course",
                           query: {
                             courseId: course.courseId.toString(),
-                            link: course.ipfsLink
                           }
                         }}
                         className="px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-medium rounded-lg shadow-md hover:from-blue-600 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition-all duration-200 transform hover:-translate-y-1"

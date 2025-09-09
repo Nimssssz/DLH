@@ -2,12 +2,12 @@ import { ethers } from "ethers";
 import { getContracts } from "./contracts";
 
 
-export const registerUser = async (username,instructor) => {
+export const registerUser = async (username, instructor) => {
 
     try {
         const { courseMarketplace, signer } = await getContracts();
 
-        const tx = await courseMarketplace.registerUser(username,instructor); // ✅ Signer already attached
+        const tx = await courseMarketplace.registerUser(username, instructor); // ✅ Signer already attached
         await tx.wait();
 
         console.log("User registered successfully!");
@@ -173,3 +173,14 @@ export const getCertificateURL = async (certificateId) => {
         return null;
     }
 };
+
+export const getCourseLinkById = async (courseId) => {
+    try {
+        const { courseMarketplace } = await getContracts();
+        const link = await courseMarketplace.getCourseLinkById(courseId);
+        return link.toString();
+    } catch (error) {
+        console.error("Fetching course link failed:", error);
+        return null;
+    }
+}

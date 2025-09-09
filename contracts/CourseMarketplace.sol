@@ -217,4 +217,9 @@ contract CourseMarketplace is Ownable {
         // Get the certificate
         return certificateSBT.getCertificateURL(certificateId);
     }
+    
+    function getCourseLinkById(uint256 _courseId) external view returns (string memory) {
+        return courseNFT.getCourseLinkById(_courseId);
+    }
+
 }

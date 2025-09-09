@@ -3,11 +3,25 @@
 import { useSearchParams } from "next/navigation";
 import CourseViewer from "@/components/CourseViewer";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { getCourseLinkById } from "@/utils/course_marketplace";
 
 export default function CoursePage() {
   const searchParams = useSearchParams();
-  const link = searchParams.get("link");
   const courseId = searchParams.get("courseId");
+  const [link, setLink] = useState(null);
+  useEffect(() => {
+    const setCourseLink = async (courseId) => {
+      try {
+        const response = await getCourseLinkById(courseId);
+        setLink(response);
+      } catch (error) {
+        console.error("Failed to fetch course link:", error);
+        setLink(null);
+      }
+    }
+    setCourseLink(courseId);
+  }, [courseId]);
 
   if (!link) {
     return (

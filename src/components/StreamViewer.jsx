@@ -297,10 +297,10 @@ function Quiz({ quizData }) {
       if (ans === undefined || ans === null || ans === "") {
         return; // not attempted, skip scoring
       }
-      if (isCorrect(q,answers[q.id])) {
+      if (isCorrect(q, answers[q.id])) {
         sc += 1;
       }
-      
+
     });
     setScore(sc);
     setSubmitted(true);
@@ -314,25 +314,25 @@ function Quiz({ quizData }) {
     return String(val).trim().toLowerCase();
   };
 
-  const isCorrect = (q,ans) => {
-
+  const isCorrect = (q, ans) => {
+    if (ans == undefined || ans === null || ans === "") return false;
     if (q.type === "true_false" || q.type === "short_answer") {
-        if (
-          String(ans).trim().toLowerCase() ===
-          String(q.answer).trim().toLowerCase()
-        ) {
-          return true
-        }
-      } else if (q.type === "mcq") {
-        const correct = Array.isArray(q.answer) ? q.answer.sort() : [q.answer];
-        const given = Array.isArray(ans) ? ans.sort() : [ans];
-        if (
-          JSON.stringify(correct.map((x) => x.toLowerCase())) ===
-          JSON.stringify(given.map((x) => x.toLowerCase()))
-        ) {
-          return true
-        }
+      if (
+        String(ans).trim().toLowerCase() ===
+        String(q.answer).trim().toLowerCase()
+      ) {
+        return true
       }
+    } else if (q.type === "mcq") {
+      const correct = Array.isArray(q.answer) ? q.answer.sort() : [q.answer];
+      const given = Array.isArray(ans) ? ans.sort() : [ans];
+      if (
+        JSON.stringify(correct.map((x) => x.toLowerCase())) ===
+        JSON.stringify(given.map((x) => x.toLowerCase()))
+      ) {
+        return true
+      }
+    }
 
     return false
   };
@@ -356,7 +356,7 @@ function Quiz({ quizData }) {
           return (
             <div
               key={q.id}
-              className={`p-5 rounded-xl border transition-all ${submitted ? isCorrect(q,answers[q.id]) ? "border-green-400 bg-green-50" : "border-red-300 bg-red-50" : ""}`}
+              className={`p-5 rounded-xl border transition-all ${submitted ? isCorrect(q, answers[q.id]) ? "border-green-400 bg-green-50" : "border-red-300 bg-red-50" : ""}`}
             >
               {/* Question */}
               <p className="font-semibold text-lg mb-3">
@@ -422,7 +422,6 @@ function Quiz({ quizData }) {
                         name={`q-${q.id}`}
                         value={opt}
                         disabled={submitted}
-                        checked={normalize(answers[q.id]) === normalize(opt)}
                         onChange={() => handleAnswer(q.id, opt === "true")}
                         className="accent-blue-600"
                       />
@@ -437,7 +436,7 @@ function Quiz({ quizData }) {
                 <input
                   type="text"
                   className={`border rounded-lg p-2 w-full focus:ring-2 focus:ring-blue-400 focus:outline-none disabled:bg-gray-100 ${submitted && "border-gray-300"
-                        }`}
+                    }`}
                   disabled={submitted}
                   value={answers[q.id] || ""}
                   placeholder="Type your answer..."
