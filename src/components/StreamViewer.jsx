@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 
-export default function StreamViewer({ link }) {
+export default function StreamViewer({ link, setPassed }) {
   const [type, setType] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -148,7 +148,7 @@ export default function StreamViewer({ link }) {
 
   // Quiz Handler
   if (type?.includes("application/json") && quizData) {
-    return <Quiz quizData={quizData} />;
+    return <Quiz quizData={quizData} setPassed={setPassed} />;
   }
 
 
@@ -267,7 +267,7 @@ export default function StreamViewer({ link }) {
   );
 }
 
-function Quiz({ quizData }) {
+function Quiz({ quizData, setPassed }) {
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
   const [submitted, setSubmitted] = useState(false);
@@ -294,24 +294,20 @@ function Quiz({ quizData }) {
     questions.forEach((q) => {
       const ans = answers[q.id];
 
-      if (ans === undefined || ans === null || ans === "") {
-        return; // not attempted, skip scoring
-      }
       if (isCorrect(q, answers[q.id])) {
         sc += 1;
       }
 
     });
     setScore(sc);
-    setSubmitted(true);
-  };
 
-  const normalize = (val) => {
-    if (Array.isArray(val)) {
-      return val.map((x) => String(x).trim().toLowerCase()).sort();
+    if (sc / questions.length >= quizData.passing) {
+      setPassed(true);
+    } else {
+      setPassed(false);
     }
-    if (val === undefined || val === null) return null;
-    return String(val).trim().toLowerCase();
+
+    setSubmitted(true);
   };
 
   const isCorrect = (q, ans) => {

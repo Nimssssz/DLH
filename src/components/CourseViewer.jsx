@@ -11,7 +11,8 @@ const CourseViewer = ({ link, courseId }) => {
   const [selectedFile, setSelectedFile] = useState(null);
   const [certificateLink, setCertificateLink] = useState(null);
   const [userData, setUserData] = useState(null);
-  
+  const [passed, setPassed] = useState(false);
+
   // New state for hierarchical navigation
   const [expandedFolders, setExpandedFolders] = useState(new Set());
   const [fileStructure, setFileStructure] = useState({});
@@ -31,15 +32,15 @@ const CourseViewer = ({ link, courseId }) => {
   // Function to build hierarchical file structure
   const buildFileStructure = (files) => {
     const structure = {};
-    
+
     files.forEach(file => {
       const pathParts = file.displayPath.split('/').filter(part => part !== '');
       let current = structure;
-      
+
       // Build nested structure
       for (let i = 0; i < pathParts.length; i++) {
         const part = pathParts[i];
-        
+
         if (i === pathParts.length - 1) {
           // This is the file
           if (!current._files) current._files = [];
@@ -53,7 +54,7 @@ const CourseViewer = ({ link, courseId }) => {
         }
       }
     });
-    
+
     return structure;
   };
 
@@ -84,26 +85,24 @@ const CourseViewer = ({ link, courseId }) => {
   // Render file tree recursively
   const renderFileTree = (structure, currentPath = '', level = 0) => {
     const items = [];
-    
+
     // Render folders first
     Object.keys(structure).forEach(key => {
       if (key === '_files') return;
-      
+
       const folderPath = currentPath + '/' + key;
       const isExpanded = expandedFolders.has(folderPath);
-      
+
       items.push(
         <div key={folderPath} className="mb-1">
           <button
             onClick={() => toggleFolder(folderPath)}
-            className={`w-full px-3 py-2 text-left rounded-lg transition-all duration-200 flex items-center hover:bg-blue-50 group ${
-              level > 0 ? 'ml-4' : ''
-            }`}
+            className={`w-full px-3 py-2 text-left rounded-lg transition-all duration-200 flex items-center hover:bg-blue-50 group ${level > 0 ? 'ml-4' : ''
+              }`}
             style={{ paddingLeft: `${12 + (level * 16)}px` }}
           >
-            <span className={`mr-2 text-sm transition-transform duration-200 ${
-              isExpanded ? 'rotate-90' : ''
-            }`}>
+            <span className={`mr-2 text-sm transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''
+              }`}>
               ▶️
             </span>
             <span className="mr-2">📁</span>
@@ -111,11 +110,11 @@ const CourseViewer = ({ link, courseId }) => {
               {key}
             </span>
             <span className="ml-auto text-xs text-gray-400">
-              {Object.keys(structure[key]).filter(k => k !== '_files').length + 
-               (structure[key]._files?.length || 0)} items
+              {Object.keys(structure[key]).filter(k => k !== '_files').length +
+                (structure[key]._files?.length || 0)} items
             </span>
           </button>
-          
+
           {isExpanded && (
             <div className="mt-1">
               {renderFileTree(structure[key], folderPath, level + 1)}
@@ -124,7 +123,7 @@ const CourseViewer = ({ link, courseId }) => {
         </div>
       );
     });
-    
+
     // Render files
     if (structure._files) {
       structure._files.forEach(file => {
@@ -132,11 +131,10 @@ const CourseViewer = ({ link, courseId }) => {
           <button
             key={file.displayPath + file.originalName}
             onClick={() => handleSelect(file.displayPath, file.originalName)}
-            className={`w-full px-3 py-2 text-left rounded-lg transition-all duration-200 flex items-center mb-1 ${
-              selectedUrl && file.originalName === selectedFile
-                ? "bg-gradient-to-r from-blue-100 to-indigo-100 border-l-4 border-blue-500 text-blue-800 shadow-sm"
-                : "bg-white hover:bg-gray-50 border border-gray-100 hover:border-gray-200 hover:shadow-sm"
-            }`}
+            className={`w-full px-3 py-2 text-left rounded-lg transition-all duration-200 flex items-center mb-1 ${selectedUrl && file.originalName === selectedFile
+              ? "bg-gradient-to-r from-blue-100 to-indigo-100 border-l-4 border-blue-500 text-blue-800 shadow-sm"
+              : "bg-white hover:bg-gray-50 border border-gray-100 hover:border-gray-200 hover:shadow-sm"
+              }`}
             style={{ paddingLeft: `${20 + (level * 16)}px` }}
           >
             <span className="mr-3 text-lg">
@@ -156,7 +154,7 @@ const CourseViewer = ({ link, courseId }) => {
         );
       });
     }
-    
+
     return items;
   };
 
@@ -165,12 +163,12 @@ const CourseViewer = ({ link, courseId }) => {
       const res = await fetch(link);
       const json = await res.json();
       setCourseData(json);
-      
+
       // Build hierarchical structure
       const structure = buildFileStructure(json.files);
       setFileStructure(structure);
     };
-    
+
     const checkCertificate = async () => {
       const cert = await getCertificate(courseId);
       if (cert.success) {
@@ -278,7 +276,7 @@ const CourseViewer = ({ link, courseId }) => {
               <div className="relative min-h-[60vh]">
                 {selectedUrl ? (
                   <div className="h-full">
-                    <StreamViewer link={selectedUrl} />
+                    <StreamViewer link={selectedUrl} setPassed={setPassed} />
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center h-96 text-center p-12">
@@ -300,7 +298,7 @@ const CourseViewer = ({ link, courseId }) => {
               {/* Enhanced Certificate Section */}
               <div className="p-6 bg-gradient-to-r from-gray-50 to-blue-50 border-t border-gray-100">
                 {!certificateLink ? (
-                  <div className="text-center">
+                  passed && <div className="text-center">
                     <div className="mb-4">
                       <span className="text-4xl mb-2 block">🎓</span>
                       <h3 className="text-lg font-semibold text-gray-800 mb-2">
