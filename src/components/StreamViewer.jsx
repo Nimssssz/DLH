@@ -301,10 +301,8 @@ function Quiz({ quizData, setPassed }) {
     });
     setScore(sc);
 
-    if (sc / questions.length >= quizData.passing) {
-      setPassed(true);
-    } else {
-      setPassed(false);
+    if (quizData.finalExam) {
+      setPassed(sc / questions.length >= quizData.passing);
     }
 
     setSubmitted(true);
