@@ -1,51 +1,60 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useRef, useEffect, useState } from "react";
 
 export default function StreamViewer({ link, setPassed }) {
   const [type, setType] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const contentRef = useRef(null);
   const [quizData, setQuizData] = useState(null);
 
-
   useEffect(() => {
+
     async function fetchType() {
       try {
         setLoading(true);
         setError(null);
 
-        const res = await fetch(`/api/course?url=${encodeURIComponent(link)}`, {
-          method: "HEAD",
-        });
+        // Use GET instead of HEAD
+        const res = await fetch(`/api/course?url=${encodeURIComponent(link)}`);
 
         if (!res.ok) {
           throw new Error(`HTTP error! status: ${res.status}`);
         }
 
-        const contentType = res.headers.get("content-type");
+        const contentType = res.headers.get("content-type") || "";
         setType(contentType);
 
         if (contentType.includes("application/json")) {
-          const dataRes = await fetch(`/api/course?url=${encodeURIComponent(link)}`);
-          const data = await dataRes.json();
+          const data = await res.json();
           setQuizData(data);
         }
       } catch (err) {
-        console.error("Error fetching content type:", err);
+        console.error("Error fetching content:", err);
         setError(err.message);
       } finally {
         setLoading(false);
       }
     }
 
+
     if (link) {
       fetchType();
     }
+    const handler = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener("fullscreenchange", handler);
+    return () => document.removeEventListener("fullscreenchange", handler);
   }, [link]);
 
   const toggleFullscreen = () => {
-    setIsFullscreen(!isFullscreen);
+    if (!document.fullscreenElement) {
+      contentRef.current?.requestFullscreen().then(() => setIsFullscreen(true));
+    } else {
+      document.exitFullscreen().then(() => setIsFullscreen(false));
+    }
   };
 
   const getContentTypeDisplay = (contentType) => {
@@ -131,6 +140,7 @@ export default function StreamViewer({ link, setPassed }) {
 
         <video
           src={contentUrl}
+          ref={contentRef}
           controls
           className="w-full h-auto max-h-[80vh] bg-black"
           poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='450'%3E%3Crect width='100%25' height='100%25' fill='%23000'/%3E%3Ctext x='50%25' y='50%25' font-size='20' fill='%23fff' text-anchor='middle' dy='.3em'%3ELoading Video...%3C/text%3E%3C/svg%3E"
@@ -165,17 +175,16 @@ export default function StreamViewer({ link, setPassed }) {
           </div>
           <button
             onClick={toggleFullscreen}
-            className={`p-2 rounded-lg transition-colors ${isFullscreen
-              ? 'bg-black/50 text-white hover:bg-black/70'
-              : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-              }`}
+            className="p-2 bg-black/50 rounded-lg hover:bg-black/70 transition-colors"
           >
-            {isFullscreen ? '✕' : '🔍'}
+            {isFullscreen ? "✕" : "⛶"}
           </button>
+
         </div>
 
         <div className="flex justify-center">
           <img
+            ref={contentRef}
             src={contentUrl}
             alt="Course Content"
             className={`max-w-full h-auto rounded-lg shadow-lg object-contain ${isFullscreen ? 'max-h-[calc(100vh-100px)]' : 'max-h-[70vh]'
@@ -255,6 +264,7 @@ export default function StreamViewer({ link, setPassed }) {
       {/* Document Content */}
       <div className={isFullscreen ? 'h-[calc(100vh-80px)]' : 'h-[70vh]'}>
         <iframe
+          ref={contentRef}
           src={contentUrl}
           className="w-full h-full border-0"
           title="Course Content"

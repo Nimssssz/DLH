@@ -37,7 +37,7 @@ export default function CreateCourse() {
     } else {
       router.push("/");
     }
-  },[])
+  }, [])
 
   // ✅ Handle file selection
   const handleFileChange = (e) => {
@@ -94,7 +94,7 @@ export default function CreateCourse() {
 
     try {
       setIsLoading(true);
-      setStatus("🚀 Uploading files...");
+      setStatus("🚀 Uploading files individually...");
 
       const actualPrice = isPaid ? price : "0";
       const tagsList = tags
@@ -102,7 +102,7 @@ export default function CreateCourse() {
         .map((tag) => tag.trim())
         .filter((tag) => tag);
 
-      const { success, ipfsLink } = await uploadToIPFS(
+      const { success, ipfsLink, metadataHash } = await uploadToIPFS(
         files,
         courseName,
         actualPrice,
@@ -133,6 +133,9 @@ export default function CreateCourse() {
       if (courseSuccess) {
         setMetaLink(ipfsLink);
         setStatus(`✅ Course created! Tx: ${transactionHash}`);
+
+        // Store metadata hash for future updates
+        localStorage.setItem(`course_${courseName}_metadata`, metadataHash);
       } else {
         setStatus(`❌ ${courseMessage}`);
       }
@@ -346,9 +349,8 @@ export default function CreateCourse() {
                 >
                   <span className="mr-2">📂</span>
                   {files.length + removedFiles.length
-                    ? `${files.length} of ${
-                        files.length + removedFiles.length
-                      } file(s) selected`
+                    ? `${files.length} of ${files.length + removedFiles.length
+                    } file(s) selected`
                     : "Choose files"}
                 </label>
               </div>
@@ -384,11 +386,10 @@ export default function CreateCourse() {
                       </div>
                       <button
                         onClick={() => toggleFile(file)}
-                        className={`ml-2 text-sm font-semibold ${
-                          files.includes(file)
+                        className={`ml-2 text-sm font-semibold ${files.includes(file)
                             ? "text-red-500"
                             : "text-green-500"
-                        }`}
+                          }`}
                         disabled={isLoading}
                       >
                         {files.includes(file) ? "Remove" : "Add"}
@@ -441,15 +442,14 @@ export default function CreateCourse() {
             {/* Status Message */}
             {status && (
               <div
-                className={`p-3 rounded-lg text-center ${
-                  status.includes("✅")
+                className={`p-3 rounded-lg text-center ${status.includes("✅")
                     ? "bg-green-100 text-green-700"
                     : status.includes("❌")
-                    ? "bg-red-100 text-red-700"
-                    : status.includes("⚠️")
-                    ? "bg-yellow-100 text-yellow-700"
-                    : "bg-blue-100 text-blue-700"
-                }`}
+                      ? "bg-red-100 text-red-700"
+                      : status.includes("⚠️")
+                        ? "bg-yellow-100 text-yellow-700"
+                        : "bg-blue-100 text-blue-700"
+                  }`}
               >
                 {status}
               </div>

@@ -1,4 +1,4 @@
-// app/api/proxy/route.js
+// app/api/course/route.js
 
 export async function GET(req) {
     const { searchParams } = new URL(req.url); // Extract query parameters

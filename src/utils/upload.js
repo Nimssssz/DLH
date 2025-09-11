@@ -14,57 +14,41 @@ export const uploadToIPFS = async (
   userData
 ) => {
   try {
-    const formData = new FormData();
+    // Upload each file individually
+    const uploadedFiles = [];
+    let imageUrl = null;
 
-    // ✅ Add all selected files to FormData with custom names if provided
-    files.forEach((file) => {
-      const originalPath = file.webkitRelativePath || file.name;
-      let newPath = originalPath;
-
-      // If we have a directory name change, update the path
-      if (directoryName && file.webkitRelativePath) {
-        const pathParts = file.webkitRelativePath.split("/");
-        if (pathParts.length > 1) {
-          pathParts[0] = directoryName;
-          newPath = pathParts.join("/");
-        }
-      }
-
-      // If we have a specific rename for this file, use it
-      if (fileRenames[originalPath]) {
-        if (file.webkitRelativePath) {
-          // For files in directory
-          const pathParts = newPath.split("/");
-          const fileName = pathParts.pop();
-          pathParts.push(fileRenames[originalPath]);
-          newPath = pathParts.join("/");
-        } else {
-          // For root files
-          newPath = fileRenames[originalPath];
-        }
-      }
-
-      formData.append("file", file, newPath);
-    });
-
-    // ✅ Add image if provided
+    // Upload thumbnail image first if provided
     if (image) {
-      formData.append("image", image);
+      const imageFormData = new FormData();
+      imageFormData.append("file", image);
+
+      const imageResponse = await fetch("/api/upload-single", {
+        method: "POST",
+        body: imageFormData,
+      });
+
+      const imageData = await imageResponse.json();
+      if (imageData.success) {
+        imageUrl = imageData.ipfsLink;
+      }
     }
 
-    // ✅ Upload Files to Pinata (Directory Upload)
-    const response = await fetch("/api/upload", {
-      method: "POST",
-      body: formData,
-    });
+    // Upload each file individually
+    for (const file of files) {
+      const fileFormData = new FormData();
+      fileFormData.append("file", file);
 
-    const data = await response.json();
-    if (!data.success) {
-      return { success: false, message: data.message };
-    }
+      const response = await fetch("/api/upload-single", {
+        method: "POST",
+        body: fileFormData,
+      });
 
-    // Create file metadata that doesn't rely on HTML content
-    const fileMetadata = files.map((file) => {
+      const data = await response.json();
+      if (!data.success) {
+        throw new Error(`Failed to upload ${file.name}: ${data.message}`);
+      }
+
       const originalPath = file.webkitRelativePath || file.name;
       let displayPath = originalPath;
 
@@ -80,27 +64,27 @@ export const uploadToIPFS = async (
       // Apply file rename
       if (fileRenames[originalPath]) {
         if (file.webkitRelativePath) {
-          // For files in directory
           const pathParts = displayPath.split("/");
           pathParts[pathParts.length - 1] = fileRenames[originalPath];
           displayPath = pathParts.join("/");
         } else {
-          // For root files
           displayPath = fileRenames[originalPath];
         }
       }
 
-      return {
+      uploadedFiles.push({
         originalName: file.name,
-        originalPath: file.webkitRelativePath || file.name,
+        originalPath: originalPath,
         displayPath: displayPath,
         size: file.size,
         type: file.type,
         lastModified: file.lastModified,
-      };
-    });
+        ipfsHash: data.ipfsHash,
+        ipfsLink: data.ipfsLink
+      });
+    }
 
-    // ✅ Create Metadata JSON
+    // Create metadata JSON with individual file links
     const jsonData = JSON.stringify({
       name: name,
       description: description,
@@ -110,10 +94,9 @@ export const uploadToIPFS = async (
       language: language,
       tags: tags,
       price: price,
-      directoryHash: data.ipfsHash,
-      directoryGatewayUrl: data.ipfsLink,
-      image: image ? data.imageUrl : null,
-      files: fileMetadata,
+      image: imageUrl,
+      files: uploadedFiles,
+      totalFiles: uploadedFiles.length,
       createdAt: new Date().toISOString(),
     });
 
@@ -122,8 +105,8 @@ export const uploadToIPFS = async (
     const jsonFormData = new FormData();
     jsonFormData.append("file", jsonFile);
 
-    // ✅ Upload JSON Metadata to Pinata
-    const jsonResponse = await fetch("/api/upload", {
+    // Upload JSON Metadata to Pinata
+    const jsonResponse = await fetch("/api/upload-single", {
       method: "POST",
       body: jsonFormData,
     });
@@ -132,18 +115,18 @@ export const uploadToIPFS = async (
     if (!jsonResult.success) {
       return { success: false, message: jsonResult.message };
     }
-    console.log(jsonResult);
 
-    // Return the JSON CID/hash instead of a gateway URL
     return {
       success: true,
       ipfsLink: jsonResult.ipfsLink,
+      metadataHash: jsonResult.ipfsHash
     };
   } catch (error) {
     console.error("Upload error:", error);
     return { success: false, message: "Upload failed: " + error.message };
   }
 };
+
 
 export const uploadCertificateToIPFS = async (userData, courseData, courseId) => {
   try {

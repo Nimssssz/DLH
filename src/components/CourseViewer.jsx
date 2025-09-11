@@ -73,7 +73,7 @@ const CourseViewer = ({ link, courseId }) => {
   const getFileIcon = (fileName) => {
     const ext = fileName.toLowerCase();
     if (ext.endsWith('.pdf')) return '📄';
-    if (ext.endsWith('.mp4') || ext.endsWith('.avi') || ext.endsWith('.mov')) return '🎥';
+    if (ext.endsWith('.mp4') || ext.endsWith('.avi') || ext.endsWith('.mov') || ext.endsWith('.mkv')) return '🎥';
     if (ext.endsWith('.mp3') || ext.endsWith('.wav') || ext.endsWith('.ogg')) return '🎧';
     if (ext.endsWith('.jpg') || ext.endsWith('.png') || ext.endsWith('.gif') || ext.endsWith('.webp')) return '🖼️';
     if (ext.endsWith('.txt') || ext.endsWith('.md')) return '📝';
@@ -130,7 +130,7 @@ const CourseViewer = ({ link, courseId }) => {
         items.push(
           <button
             key={file.displayPath + file.originalName}
-            onClick={() => handleSelect(file.displayPath, file.originalName)}
+            onClick={() => handleSelect(file.ipfsLink, file.displayPath, file.originalName)}
             className={`w-full px-3 py-2 text-left rounded-lg transition-all duration-200 flex items-center mb-1 ${selectedUrl && file.originalName === selectedFile
               ? "bg-gradient-to-r from-blue-100 to-indigo-100 border-l-4 border-blue-500 text-blue-800 shadow-sm"
               : "bg-white hover:bg-gray-50 border border-gray-100 hover:border-gray-200 hover:shadow-sm"
@@ -160,6 +160,7 @@ const CourseViewer = ({ link, courseId }) => {
 
   useEffect(() => {
     const fetchData = async () => {
+      console.log("Fetching course data from:", link);
       const res = await fetch(link);
       const json = await res.json();
       setCourseData(json);
@@ -183,10 +184,9 @@ const CourseViewer = ({ link, courseId }) => {
     checkCertificate();
   }, [link, courseId]);
 
-  const handleSelect = (displayPath, fileName) => {
+  const handleSelect = (ipfsLink, displayPath, fileName) => {
     const startPath = displayPath.substring(displayPath.indexOf("/"));
-    const fullUrl = courseData.directoryGatewayUrl + startPath;
-    setSelectedUrl(fullUrl);
+    setSelectedUrl(ipfsLink + "/" + startPath);
     setSelectedFile(fileName);
   };
 
