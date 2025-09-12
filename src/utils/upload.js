@@ -37,7 +37,7 @@ export const uploadToIPFS = async (
     // Upload each file individually
     for (const file of files) {
       const fileFormData = new FormData();
-      fileFormData.append("file", file);
+      fileFormData.append("file", new File([file], file.name, { type: file.type, lastModified: file.lastModified }));
 
       const response = await fetch("/api/upload-single", {
         method: "POST",
@@ -85,7 +85,7 @@ export const uploadToIPFS = async (
     }
 
     // Create metadata JSON with individual file links
-    const jsonData = JSON.stringify({
+    const jsonData = {
       name: name,
       description: description,
       instructor: userData.name,
@@ -98,28 +98,14 @@ export const uploadToIPFS = async (
       files: uploadedFiles,
       totalFiles: uploadedFiles.length,
       createdAt: new Date().toISOString(),
-    });
+    };
 
-    const jsonBlob = new Blob([jsonData], { type: "application/json" });
-    const jsonFile = new File([jsonBlob], "metadata.json");
-    const jsonFormData = new FormData();
-    jsonFormData.append("file", jsonFile);
-
-    // Upload JSON Metadata to Pinata
-    const jsonResponse = await fetch("/api/upload-single", {
-      method: "POST",
-      body: jsonFormData,
-    });
-
-    const jsonResult = await jsonResponse.json();
-    if (!jsonResult.success) {
-      return { success: false, message: jsonResult.message };
-    }
+    const jsonResult = await uploadMetadataToIPFS(jsonData)
 
     return {
       success: true,
-      ipfsLink: jsonResult.ipfsLink,
-      metadataHash: jsonResult.ipfsHash
+      ipfsLink: jsonResult,
+      metadataHash: jsonResult.split("ipfs/")[1],
     };
   } catch (error) {
     console.error("Upload error:", error);
@@ -158,4 +144,24 @@ export const uploadCertificateToIPFS = async (userData, courseData, courseId) =>
     console.error("Certificate Upload Error:", err);
     return { success: false, message: err.message };
   }
+};
+
+export const uploadMetadataToIPFS = async (updatedMetadata) => {
+  const jsonData = JSON.stringify(updatedMetadata);
+  const jsonBlob = new Blob([jsonData], { type: "application/json" });
+  const jsonFile = new File([jsonBlob], "metadata.json");
+  const jsonFormData = new FormData();
+  jsonFormData.append("file", jsonFile);
+
+  const jsonResponse = await fetch("/api/upload-single", {
+    method: "POST",
+    body: jsonFormData,
+  });
+
+  const jsonResult = await jsonResponse.json();
+  if (!jsonResult.success) {
+    throw new Error(`Failed to upload metadata: ${jsonResult.message}`);
+  }
+
+  return jsonResult.ipfsLink;
 };

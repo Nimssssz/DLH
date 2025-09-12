@@ -186,7 +186,7 @@ const CourseViewer = ({ link, courseId }) => {
 
   const handleSelect = (ipfsLink, displayPath, fileName) => {
     const startPath = displayPath.substring(displayPath.indexOf("/"));
-    setSelectedUrl(ipfsLink + "/" + startPath);
+    setSelectedUrl(ipfsLink);
     setSelectedFile(fileName);
   };
 

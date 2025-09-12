@@ -1,3 +1,4 @@
+// deprecated and no longer in use. See src/app/api/upload-single/route.js for single file upload handler.
 import { NextResponse } from "next/server";
 import axios from "axios";
 

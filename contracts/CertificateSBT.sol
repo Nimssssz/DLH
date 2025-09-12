@@ -10,8 +10,7 @@ contract CertificateSBT is Ownable {
         bool valid;
     }
 
-    constructor() Ownable(msg.sender) {
-    }
+    constructor() Ownable(msg.sender) {}
 
     // user => courseId => certificate
     mapping(string => Certificate) public allCertificates;
@@ -34,7 +33,10 @@ contract CertificateSBT is Ownable {
         string calldata uri,
         string calldata certificateId
     ) external returns (string memory) {
-        require(courseNFT.isBuyer(user, courseId),"Not original buyer if course.");
+        require(
+            courseNFT.isBuyer(user, courseId),
+            "Not original buyer if course."
+        );
         require(
             bytes(certificates[user][courseId].uri).length == 0,
             "Already attested"

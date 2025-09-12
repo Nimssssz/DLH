@@ -83,7 +83,11 @@ contract CourseMarketplace is Ownable {
         userRegistry.register(msg.sender, _username, _isInstructor);
     }
 
-    function loginUser() external view returns (address, string memory, bool isInstructor) {
+    function loginUser()
+        external
+        view
+        returns (address, string memory, bool isInstructor)
+    {
         return userRegistry.getUserData(msg.sender);
     }
 
@@ -203,10 +207,12 @@ contract CourseMarketplace is Ownable {
         string calldata certificateId
     ) external returns (string memory) {
         // Issue the certificate
-        return certificateSBT.attest(msg.sender, courseId, uri,certificateId);
+        return certificateSBT.attest(msg.sender, courseId, uri, certificateId);
     }
 
-    function getCertificate(uint256 courseId) external view returns (string memory) {
+    function getCertificate(
+        uint256 courseId
+    ) external view returns (string memory) {
         // Get the certificate
         return certificateSBT.getCertificate(msg.sender, courseId);
     }
@@ -217,9 +223,24 @@ contract CourseMarketplace is Ownable {
         // Get the certificate
         return certificateSBT.getCertificateURL(certificateId);
     }
-    
-    function getCourseLinkById(uint256 _courseId) external view returns (string memory) {
+
+    function getCourseLinkById(
+        uint256 _courseId
+    ) external view returns (string memory) {
         return courseNFT.getCourseLinkById(_courseId);
     }
 
+    function updateCourseLink(
+        uint256 _courseId,
+        string calldata _newIpfsLink
+    ) external {
+        courseNFT.updateCourseLink(_courseId,msg.sender, _newIpfsLink);
+    }
+    
+    function updateCoursePrice(
+        uint256 _courseId,
+        uint256 _newPrice
+    ) external {
+        courseNFT.updateCoursePrice(_courseId,msg.sender, _newPrice);
+    }
 }

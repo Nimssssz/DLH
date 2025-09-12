@@ -184,3 +184,29 @@ export const getCourseLinkById = async (courseId) => {
         return null;
     }
 }
+
+export const updateCourseLink = async (courseId, newIpfsLink) => {
+    try {
+        const { courseMarketplace } = await getContracts();
+        console.log(courseId, newIpfsLink);
+
+        const tx = await courseMarketplace.updateCourseLink(courseId, newIpfsLink);
+        await tx.wait();
+        return true;
+    } catch (error) {
+        console.error("Updating course link failed:", error);
+        return false;
+    }
+}
+
+export const updateCoursePrice = async (courseId, newPrice) => {
+    try {
+        const { courseMarketplace } = await getContracts();
+        const tx = await courseMarketplace.updateCoursePrice(courseId, ethers.parseEther(newPrice));
+        await tx.wait();
+        return true;
+    } catch (error) {
+        console.error("Updating course price failed:", error);
+        return false;
+    }
+}
