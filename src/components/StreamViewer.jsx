@@ -119,6 +119,26 @@ export default function StreamViewer({ link, setPassed }) {
 
   // Enhanced Video Player
   if (type?.startsWith("video")) {
+
+    useEffect(() => {
+      if (!contentRef.current) return;
+      const saved = localStorage.getItem(`video_progress_${link}`);
+      if (saved) {
+        contentRef.current.currentTime = parseFloat(saved);
+      }
+    }, [link]);
+
+    useEffect(() => {
+      const interval = setInterval(() => {
+        if (contentRef.current) {
+          localStorage.setItem(`video_progress_${link}`, contentRef.current.currentTime);
+        }
+      }, 60000); // 60 sec
+
+      return () => clearInterval(interval);
+    }, [link]);
+
+
     return (
       <div className={`relative bg-black rounded-xl overflow-hidden shadow-2xl ${isFullscreen ? 'fixed inset-0 z-50 rounded-none' : ''
         }`}>
@@ -147,6 +167,12 @@ export default function StreamViewer({ link, setPassed }) {
           onLoadStart={() => console.log('Video loading started')}
           onLoadedData={() => console.log('Video loaded')}
           onError={(e) => setError('Video playback error')}
+          onLoadedMetadata={() => {
+            const saved = localStorage.getItem(`video_progress_${link}`);
+            if (saved) {
+              contentRef.current.currentTime = parseFloat(saved);
+            }
+          }}
         >
           <p className="text-white p-4">
             Your browser doesn't support video playback.
