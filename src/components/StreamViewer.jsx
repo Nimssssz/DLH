@@ -49,6 +49,29 @@ export default function StreamViewer({ link, setPassed }) {
     return () => document.removeEventListener("fullscreenchange", handler);
   }, [link]);
 
+
+  useEffect(() => {
+    if (type?.startsWith("video") && contentRef.current) {
+      const saved = localStorage.getItem(`video_progress_${link}`);
+      if (saved) {
+        contentRef.current.currentTime = parseFloat(saved);
+      }
+    }
+  }, [type, link]);
+
+  // Save video progress every 60 seconds
+  useEffect(() => {
+    if (!type?.startsWith("video")) return;
+
+    const interval = setInterval(() => {
+      if (contentRef.current) {
+        localStorage.setItem(`video_progress_${link}`, contentRef.current.currentTime);
+      }
+    }, 60000);
+
+    return () => clearInterval(interval);
+  }, [type, link]);
+
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
       contentRef.current?.requestFullscreen().then(() => setIsFullscreen(true));
@@ -120,25 +143,6 @@ export default function StreamViewer({ link, setPassed }) {
   // Enhanced Video Player
   if (type?.startsWith("video")) {
 
-    useEffect(() => {
-      if (!contentRef.current) return;
-      const saved = localStorage.getItem(`video_progress_${link}`);
-      if (saved) {
-        contentRef.current.currentTime = parseFloat(saved);
-      }
-    }, [link]);
-
-    useEffect(() => {
-      const interval = setInterval(() => {
-        if (contentRef.current) {
-          localStorage.setItem(`video_progress_${link}`, contentRef.current.currentTime);
-        }
-      }, 60000); // 60 sec
-
-      return () => clearInterval(interval);
-    }, [link]);
-
-
     return (
       <div className={`relative bg-black rounded-xl overflow-hidden shadow-2xl ${isFullscreen ? 'fixed inset-0 z-50 rounded-none' : ''
         }`}>
@@ -184,7 +188,7 @@ export default function StreamViewer({ link, setPassed }) {
 
   // Quiz Handler
   if (type?.includes("application/json") && quizData) {
-    return <Quiz quizData={quizData} setPassed={setPassed} />;
+    return <Quiz quizData={quizData} setPassed={setPassed} link={link} />;
   }
 
 
@@ -303,21 +307,75 @@ export default function StreamViewer({ link, setPassed }) {
   );
 }
 
-function Quiz({ quizData, setPassed }) {
+function Quiz({ quizData, setPassed, link }) {
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [score, setScore] = useState(0);
 
+  const [startTime, setStartTime] = useState(null);
+  const [endTime, setEndTime] = useState(null);
+  const [timeLeft, setTimeLeft] = useState(null);
+
+
   useEffect(() => {
     if (!quizData?.questions) return;
+
+    const saved = JSON.parse(localStorage.getItem(`quiz_progress_${link}`));
 
     let q = [...quizData.questions];
     if (q.length > 20) {
       q = q.sort(() => 0.5 - Math.random()).slice(0, 20);
     }
-    setQuestions(q);
+
+    // If saved progress exists, restore it
+    if (saved) {
+      setQuestions(saved.questions);
+      setAnswers(saved.answers || {});
+      setStartTime(saved.startTime);
+      setEndTime(saved.endTime);
+      setSubmitted(false);
+    } else {
+      const now = Date.now();
+      const end = now + quizData.time * 60 * 1000; // time is in minutes
+      setStartTime(now);
+      setEndTime(end);
+      setQuestions(q);
+      setAnswers({});
+    }
   }, [quizData]);
+
+  useEffect(() => {
+    if (!startTime || !endTime) return;
+
+    const interval = setInterval(() => {
+      const now = Date.now();
+      const remaining = Math.max(0, Math.floor((endTime - now) / 1000));
+      setTimeLeft(remaining);
+
+      // Auto-submit when time ends
+      if (remaining <= 0 && !submitted) {
+        checkQuiz();
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [startTime, endTime, submitted]);
+
+  useEffect(() => {
+    if (!questions.length || startTime === null || endTime === null || submitted) return;
+    localStorage.setItem(
+      `quiz_progress_${link}`,
+      JSON.stringify({
+        questions,
+        answers,
+        startTime,
+        endTime,
+        submitted
+      })
+    );
+  }, [questions, answers, startTime, endTime, submitted]);
+
 
   const handleAnswer = (id, value) => {
     if (submitted) return;
@@ -342,6 +400,7 @@ function Quiz({ quizData, setPassed }) {
     }
 
     setSubmitted(true);
+    localStorage.removeItem(`quiz_progress_${link}`);
   };
 
   const isCorrect = (q, ans) => {
@@ -378,6 +437,12 @@ function Quiz({ quizData, setPassed }) {
           {questions.length} questions • {submitted ? "Results Locked" : "Answer carefully"}
         </p>
       </div>
+
+      {timeLeft !== null && !submitted && (
+        <div className="text-red-600 font-semibold text-lg mt-2">
+          Time Remaining: {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, "0")}
+        </div>
+      )}
 
       {/* Questions */}
       <div className="space-y-6">
